@@ -86,12 +86,23 @@
             "enum": [
               "startEvent",
               "endEvent",
+              "intermediateCatchEvent",
+              "intermediateThrowEvent",
+              "task",
               "userTask",
               "serviceTask",
               "manualTask",
+              "scriptTask",
+              "businessRuleTask",
+              "sendTask",
+              "receiveTask",
+              "callActivity",
+              "subProcess",
               "exclusiveGateway",
+              "inclusiveGateway",
               "parallelGateway",
-              "subProcess"
+              "eventBasedGateway",
+              "complexGateway"
             ]
           },
           "name": {
@@ -117,6 +128,25 @@
           },
           "height": {
             "type": "number"
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "none",
+              "message",
+              "timer",
+              "signal",
+              "error",
+              "terminate",
+              "conditional",
+              "escalation"
+            ]
+          },
+          "condition": {
+            "type": "string"
+          },
+          "loop": {
+            "type": "boolean"
           }
         }
       }
@@ -160,15 +190,68 @@
                 "type": "number"
               }
             }
+          },
+          "condition": {
+            "type": "string"
+          },
+          "is_default": {
+            "type": "boolean"
           }
         }
       }
     },
     "data_objects": {
-      "type": "array"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "pool",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pool": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "attach_to": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      }
     },
     "annotations": {
-      "type": "array"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "pool",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pool": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          }
+        }
+      }
     },
     "stages": {
       "type": "array"
@@ -177,7 +260,51 @@
       "type": "object"
     },
     "style": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "lane_height": {
+          "type": "number"
+        },
+        "lane_label_band": {
+          "type": "number"
+        },
+        "pool_label_band": {
+          "type": "number"
+        },
+        "pool_gap": {
+          "type": "number"
+        },
+        "margin_x": {
+          "type": "number"
+        },
+        "margin_y": {
+          "type": "number"
+        },
+        "column_gap": {
+          "type": "number"
+        },
+        "row_gap": {
+          "type": "number"
+        },
+        "task_width": {
+          "type": "number"
+        },
+        "task_height": {
+          "type": "number"
+        },
+        "gateway_size": {
+          "type": "number"
+        },
+        "event_size": {
+          "type": "number"
+        },
+        "font_size": {
+          "type": "number"
+        },
+        "auto_layout": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }

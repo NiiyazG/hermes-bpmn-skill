@@ -1,0 +1,164 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_purchase-approval" targetNamespace="https://hermes.local/bpmn/purchase-approval" exporter="Hermes BPMN Skill" exporterVersion="2.0.0">
+  <bpmn:process id="Process_company" name="Компания" processType="Private" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_company">
+      <bpmn:lane id="requester" name="Инициатор">
+        <bpmn:flowNodeRef>start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>create</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="manager" name="Руководитель">
+        <bpmn:flowNodeRef>mgr</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g1</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="finance" name="Финансы">
+        <bpmn:flowNodeRef>fin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>end</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="start" name="Возникла потребность">
+      <bpmn:outgoing>f1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="create" name="Подготовить заявку на закупку">
+      <bpmn:documentation>Заявка содержит номенклатуру, количество, желаемый срок и обоснование.</bpmn:documentation>
+      <bpmn:incoming>f1</bpmn:incoming>
+      <bpmn:incoming>f5</bpmn:incoming>
+      <bpmn:incoming>f8</bpmn:incoming>
+      <bpmn:outgoing>f2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="mgr" name="Рассмотреть заявку">
+      <bpmn:incoming>f2</bpmn:incoming>
+      <bpmn:outgoing>f3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="g1" name="Заявка согласована?" gatewayDirection="Mixed" default="f5">
+      <bpmn:incoming>f3</bpmn:incoming>
+      <bpmn:outgoing>f4</bpmn:outgoing>
+      <bpmn:outgoing>f5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="fin" name="Проверить бюджет">
+      <bpmn:incoming>f4</bpmn:incoming>
+      <bpmn:outgoing>f6</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="g2" name="Бюджет подтверждён?" gatewayDirection="Mixed" default="f8">
+      <bpmn:incoming>f6</bpmn:incoming>
+      <bpmn:outgoing>f7</bpmn:outgoing>
+      <bpmn:outgoing>f8</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="end" name="Закупка согласована">
+      <bpmn:incoming>f7</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="create"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="create" targetRef="mgr"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="mgr" targetRef="g1"/>
+    <bpmn:sequenceFlow id="f4" name="Да" sourceRef="g1" targetRef="fin">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" name="Нет" sourceRef="g1" targetRef="create"/>
+    <bpmn:sequenceFlow id="f6" sourceRef="fin" targetRef="g2"/>
+    <bpmn:sequenceFlow id="f7" name="Да" sourceRef="g2" targetRef="end">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${budget_confirmed == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f8" name="Нет" sourceRef="g2" targetRef="create"/>
+    <bpmn:dataObject id="do_request_obj" name="Заявка"/>
+    <bpmn:dataObjectReference id="do_request" name="Заявка" dataObjectRef="do_request_obj"/>
+    <bpmn:textAnnotation id="note_sla">
+      <bpmn:text>Срок рассмотрения заявки — 2 рабочих дня.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_do_request" sourceRef="create" targetRef="do_request" associationDirection="None"/>
+    <bpmn:association id="Assoc_note_sla" sourceRef="mgr" targetRef="note_sla" associationDirection="None"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collaboration_purchase-approval">
+    <bpmn:participant id="Participant_company" name="Компания" processRef="Process_company"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_purchase-approval">
+    <bpmndi:BPMNPlane id="BPMNPlane_purchase-approval" bpmnElement="Collaboration_purchase-approval">
+      <bpmndi:BPMNShape id="Participant_company_di" bpmnElement="Participant_company" isHorizontal="true">
+        <dc:Bounds x="80" y="90" width="1576" height="688.0"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="requester_di" bpmnElement="requester" isHorizontal="true">
+        <dc:Bounds x="80" y="90" width="1576" height="200"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="manager_di" bpmnElement="manager" isHorizontal="true">
+        <dc:Bounds x="80" y="290" width="1576" height="212.0"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="finance_di" bpmnElement="finance" isHorizontal="true">
+        <dc:Bounds x="80" y="502.0" width="1576" height="276.0"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start" isHorizontal="true">
+        <dc:Bounds x="226.0" y="100" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="create_di" bpmnElement="create">
+        <dc:Bounds x="354.0" y="206.0" width="210" height="74"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="mgr_di" bpmnElement="mgr">
+        <dc:Bounds x="654.0" y="300" width="210" height="74"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g1_di" bpmnElement="g1">
+        <dc:Bounds x="954.0" y="440.0" width="52" height="52"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fin_di" bpmnElement="fin">
+        <dc:Bounds x="1096.0" y="512.0" width="210" height="74"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g2_di" bpmnElement="g2">
+        <dc:Bounds x="1396.0" y="632.0" width="52" height="52"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end" isHorizontal="true">
+        <dc:Bounds x="1538.0" y="730.0" width="38" height="38"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="do_request_di" bpmnElement="do_request" isHorizontal="true">
+        <dc:Bounds x="598.0" y="224.0" width="40" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="note_sla_di" bpmnElement="note_sla">
+        <dc:Bounds x="888.0" y="314.0" width="260" height="46"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1">
+        <di:waypoint x="264.0" y="119.0"/>
+        <di:waypoint x="278.0" y="119.0"/>
+        <di:waypoint x="278.0" y="243.0"/>
+        <di:waypoint x="354.0" y="243.0"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2">
+        <di:waypoint x="564.0" y="243.0"/>
+        <di:waypoint x="578.0" y="243.0"/>
+        <di:waypoint x="578.0" y="337.0"/>
+        <di:waypoint x="654.0" y="337.0"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3">
+        <di:waypoint x="864.0" y="337.0"/>
+        <di:waypoint x="878.0" y="337.0"/>
+        <di:waypoint x="878.0" y="466.0"/>
+        <di:waypoint x="954.0" y="466.0"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4">
+        <di:waypoint x="1006.0" y="466.0"/>
+        <di:waypoint x="1020.0" y="466.0"/>
+        <di:waypoint x="1020.0" y="549.0"/>
+        <di:waypoint x="1096.0" y="549.0"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5">
+        <di:waypoint x="980.0" y="440.0"/>
+        <di:waypoint x="980.0" y="388"/>
+        <di:waypoint x="459.0" y="388"/>
+        <di:waypoint x="459.0" y="280.0"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6">
+        <di:waypoint x="1306.0" y="549.0"/>
+        <di:waypoint x="1320.0" y="549.0"/>
+        <di:waypoint x="1320.0" y="658.0"/>
+        <di:waypoint x="1396.0" y="658.0"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7">
+        <di:waypoint x="1448.0" y="658.0"/>
+        <di:waypoint x="1462.0" y="658.0"/>
+        <di:waypoint x="1462.0" y="749.0"/>
+        <di:waypoint x="1538.0" y="749.0"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8">
+        <di:waypoint x="1422.0" y="632.0"/>
+        <di:waypoint x="1422.0" y="426.0"/>
+        <di:waypoint x="475.0" y="426.0"/>
+        <di:waypoint x="475.0" y="280.0"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

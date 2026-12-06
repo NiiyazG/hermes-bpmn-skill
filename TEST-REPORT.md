@@ -1,24 +1,60 @@
 # Test Report
 
-Навык протестирован на примере `examples/simple-approval.json`.
+Проверено на двух моделях: `examples/simple-approval.json` (один пул, три
+дорожки, XOR-ветвления, data object, аннотация) и
+`examples/two-pools-message.json` (два пула, message flows, parallel split/join,
+события message).
 
-Результат сборки: **PASS**.
+## Автотесты
 
-Проверено:
-- BPMN/XML создаются;
-- SVG/PDF/PNG/JPG/WEBP/TIFF создаются;
-- EPS создается при наличии Inkscape;
-- HTML-просмотр создается;
-- JSON-модель и краткое описание сохраняются;
-- ZIP собирается;
-- битые ссылки: 0;
-- диагональные Sequence Flow: 0;
-- off-boundary endpoints: 0;
-- non-perpendicular target entries: 0;
-- Sequence Flow across Pools: 0;
-- Message Flow inside same Pool: 0;
-- Tasks crossing Lane boundaries: 0;
-- flows through unrelated nodes: 0;
-- overlapping collinear Sequence Flow segments: 0.
+```
+python tests/test_bpmn.py
+Ran 11 tests — OK
+```
 
-Официальная OMG BPMN XSD validation не заявляется, пока официальная XSD не подключена отдельно.
+Покрыто: санирование `id` под `xsd:ID`, дубликаты идентификаторов, XSD-валидность
+обоих примеров, порядок артефактов в `tProcess`, полнота DI (shape у каждого узла
+и артефакта, edge у каждого потока, совпадение waypoint), `default` и
+`conditionExpression` у шлюзов, соответствие `incoming`/`outgoing` потокам,
+отсутствие ошибок геометрии и семантики, сборка полного пакета через CLI.
+
+## Результаты сборки
+
+| Модель | XSD | Ошибки | Предупреждения | sequenceFlow | messageFlow | conditions |
+| --- | --- | --- | --- | --- | --- | --- |
+| simple-approval | PASS | 0 | 0 | 8 | 0 | 2 |
+| two-pools-message | PASS | 0 | 0 | 13 | 2 | 1 |
+
+## Что проверяет валидатор
+
+- официальная схема OMG BPMN 2.0.2 (BPMN20.xsd + Semantic.xsd + BPMNDI/DC/DI);
+- DI: `BPMNShape` для всех узлов, data object и аннотаций, `BPMNEdge` для всех
+  потоков;
+- `incoming`/`outgoing` против реальных sequence flow;
+- `flowNodeRef` дорожек против состава дорожки;
+- геометрия: границы, перпендикулярный вход, ортогональность, обход элементов,
+  отсутствие наложений, узлы внутри дорожек, отсутствие перекрытий;
+- семантика: старт/конец, висячие узлы, достижимость, степень шлюзов,
+  `condition`, `default`, event definitions.
+
+## Найденные и устранённые дефекты версии 1.0.0
+
+1. `sequenceFlow` вообще не попадали в XML — потоки существовали только в DI.
+2. Sequence Flow между пулами молча выбрасывался: картинка и XML расходились.
+3. Не было `conditionExpression` и `default` у шлюзов.
+4. `dataObject` и `association` шли вперемешку — документ не проходил XSD.
+5. `xsi:type="tFormalExpression"` без префикса — QName не разрешался.
+6. Data object и аннотация не имели `BPMNShape` и не отображались в редакторах.
+7. Идентификаторы не санировались под `xsd:ID`.
+8. Названия пула и дорожек исчезали из PNG/PDF: PyMuPDF отбрасывает
+   `transform="rotate(...)"` на `<text>`.
+9. Маршрутизация не обходила препятствия: потоки шли сквозь элементы и
+   накладывались друг на друга.
+10. Наконечники стрелок рисовались через SVG `marker` и терялись в PDF.
+
+## Ограничения
+
+- EPS создаётся только при наличии Inkscape; иначе в отчёте `SKIPPED`.
+- XSD проверяет структуру документа, но не бизнес-смысл: правила вроде
+  «у каждой ветки XOR есть условие» реализованы отдельными проверками.
+

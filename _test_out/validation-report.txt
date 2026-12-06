@@ -1,0 +1,17 @@
+STATUS: PASS
+
+Structural / geometry checks
+- broken/reference errors: 0
+- diagonal Sequence Flow segments: 0
+- off-boundary endpoints: 0
+- non-perpendicular target entries: 0
+- Sequence Flow across Pools: 0
+- Message Flow inside same Pool: 0
+- Tasks crossing Lane boundaries: 0
+- flows through unrelated BPMN nodes: 0
+- overlapping collinear Sequence Flow segments: 0
+- EPS: SKIPPED
+
+Notes
+- This is an internal structural/geometry validation.
+- Official OMG BPMN XSD validation is not claimed unless separately executed against official XSD files.

@@ -1,0 +1,67 @@
+{
+  "process": {
+    "id": "two-pools",
+    "name": "Заявка клиента и обработка в компании",
+    "goal": "показывает взаимодействие внешнего клиента и внутреннего процесса обработки заявки",
+    "language": "ru"
+  },
+  "pools": [
+    {"id": "client", "name": "Клиент", "lanes": [{"id": "client_user", "name": "Клиент"}]},
+    {"id": "company", "name": "Компания", "lanes": [
+      {"id": "sales", "name": "Продажи"},
+      {"id": "tech", "name": "Технический отдел"},
+      {"id": "fin", "name": "Финансы"}
+    ]}
+  ],
+  "nodes": [
+    {"id": "c_start", "type": "startEvent", "name": "Потребность клиента", "pool": "client", "lane": "client_user"},
+    {"id": "c_send", "type": "sendTask", "name": "Отправить заявку", "pool": "client", "lane": "client_user"},
+    {"id": "c_wait", "type": "intermediateCatchEvent", "event": "message", "name": "Ответ получен", "pool": "client", "lane": "client_user"},
+    {"id": "c_end", "type": "endEvent", "name": "Заявка закрыта", "pool": "client", "lane": "client_user"},
+
+    {"id": "s_start", "type": "startEvent", "event": "message", "name": "Заявка поступила", "pool": "company", "lane": "sales"},
+    {"id": "reg", "type": "serviceTask", "name": "Зарегистрировать заявку", "pool": "company", "lane": "sales"},
+    {"id": "calc", "type": "serviceTask", "name": "Рассчитать стоимость", "pool": "company", "lane": "tech"},
+    {"id": "check", "type": "manualTask", "name": "Проверить документы", "pool": "company", "lane": "tech"},
+    {"id": "join", "type": "parallelGateway", "name": "Оба результата готовы", "pool": "company", "lane": "tech"},
+    {"id": "decide", "type": "exclusiveGateway", "name": "Стоимость согласована?", "pool": "company", "lane": "fin"},
+    {"id": "discount", "type": "userTask", "name": "Согласовать скидку", "pool": "company", "lane": "fin"},
+    {"id": "answer", "type": "sendTask", "name": "Направить ответ клиенту", "pool": "company", "lane": "fin"},
+    {"id": "s_end", "type": "endEvent", "name": "Обработка завершена", "pool": "company", "lane": "fin"}
+  ],
+  "flows": [
+    {"id": "c1", "type": "sequence", "source": "c_start", "target": "c_send"},
+    {"id": "c2", "type": "sequence", "source": "c_send", "target": "c_wait"},
+    {"id": "c3", "type": "sequence", "source": "c_wait", "target": "c_end"},
+
+    {"id": "m1", "type": "message", "source": "c_send", "target": "s_start", "name": "Заявка"},
+
+    {"id": "s1", "type": "sequence", "source": "s_start", "target": "reg"},
+    {"id": "s2", "type": "sequence", "source": "reg", "target": "calc"},
+    {"id": "s3", "type": "sequence", "source": "reg", "target": "check"},
+    {"id": "s4", "type": "sequence", "source": "calc", "target": "join"},
+    {"id": "s5", "type": "sequence", "source": "check", "target": "join"},
+    {"id": "s6", "type": "sequence", "source": "join", "target": "decide"},
+    {
+      "id": "s7", "type": "sequence", "source": "decide", "target": "answer",
+      "name": "Да", "condition": "${approved == true}"
+    },
+    {"id": "s8", "type": "sequence", "source": "decide", "target": "discount", "name": "Нет", "is_default": true},
+    {"id": "s9", "type": "sequence", "source": "discount", "target": "answer"},
+    {"id": "s10", "type": "sequence", "source": "answer", "target": "s_end"},
+
+    {"id": "m2", "type": "message", "source": "answer", "target": "c_wait", "name": "Ответ"}
+  ],
+  "data_objects": [
+    {"id": "do_request", "pool": "company", "name": "Заявка", "attach_to": "reg"},
+    {"id": "do_offer", "pool": "company", "name": "Коммерческое предложение", "attach_to": "answer"}
+  ],
+  "annotations": [
+    {"id": "note_sla", "pool": "company", "text": "Срок подготовки ответа — 3 рабочих дня.", "target": "reg"}
+  ],
+  "brief": {
+    "checkpoints": ["проверка документов", "согласование стоимости"],
+    "loops": ["согласование скидки при несогласованной стоимости"]
+  },
+  "style": {"lane_height": 190, "margin_x": 80, "margin_y": 90}
+}

@@ -1,0 +1,24 @@
+STATUS: PASS
+
+OMG BPMN 2.0.2 XSD validation: PASS
+
+Errors: 0   Warnings: 0
+
+Checks executed
+  - XSD: definitions, process, laneSet, flowElement, artifact, BPMNDI shapes and edges
+  - DI completeness: every flow node, data object and annotation has a shape
+  - incoming/outgoing mirror the sequence flows exactly
+  - lane flowNodeRef matches lane membership
+  - geometry: on-border endpoints, perpendicular entry, orthogonal segments,
+    no flow through an unrelated node, no overlapping collinear segments,
+    nodes inside lanes, no node overlap
+  - semantics: single start, no dangling nodes, reachability, gateway degree,
+    condition expressions, default flow, event definitions
+
+Rendering
+  - PDF: OK
+  - PNG: OK 3472x1736
+  - JPG: OK
+  - WEBP: OK
+  - TIFF: OK
+  - EPS: SKIPPED (Inkscape not installed)
