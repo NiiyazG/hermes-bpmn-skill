@@ -143,8 +143,17 @@ def render_svg(ctx) -> str:
     for a in ctx["annotations"]:
         if a.get("target"):
             node = ctx["node_by_id"][a["target"]]
-            s.line(node["x"] + node["width"] / 2, node["y"] + node["height"],
-                   a["x"] + a["width"] / 2, a["y"], NOTE_STROKE, 1.0, "4 3")
+            anchor = a.get("anchor", "below")
+            if anchor == "right":
+                x1, y1 = node["x"] + node["width"], node["y"] + node["height"] / 2
+                x2, y2 = a["x"] - 3, a["y"] + a["height"] / 2
+            elif anchor == "left":
+                x1, y1 = node["x"], node["y"] + node["height"] / 2
+                x2, y2 = a["x"] + a["width"] + 3, a["y"] + a["height"] / 2
+            else:
+                x1, y1 = node["x"] + node["width"] / 2, node["y"] + node["height"]
+                x2, y2 = a["x"] + a["width"] / 2, a["y"] - 3
+            s.line(x1, y1, x2, y2, "#9d8f5e", 1.3, "5 3")
 
     obstacles = _obstacles(ctx)
 

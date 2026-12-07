@@ -535,17 +535,20 @@ def place_artifacts(ctx):
         pool = ctx["pool_by_id"][a["pool"]]
         pad = 14
         if target:
-            right_x = target["x"] + target["width"] + 24
+            right_x = target["x"] + target["width"] + 34
             fits_right = right_x + a["width"] <= pool["x"] + pool["width"] - pad
             below_y = target["y"] + target["height"] + 14
             fits_below = below_y + a["height"] <= pool["y"] + pool["height"] - pad
             if fits_right:
                 a["x"], a["y"] = right_x, target["y"] + target["height"] / 2 - a["height"] / 2
+                a["anchor"] = "right"
             elif fits_below:
                 a["x"], a["y"] = target["x"], below_y
+                a["anchor"] = "below"
             else:
-                a["x"] = max(pool["x"] + pad, target["x"] - a["width"] - 24)
+                a["x"] = max(pool["x"] + pad, target["x"] - a["width"] - 34)
                 a["y"] = target["y"] + target["height"] / 2 - a["height"] / 2
+                a["anchor"] = "left"
         else:
             pool = ctx["pool_by_id"][a["pool"]]
             a["x"] = pool["x"] + 60
