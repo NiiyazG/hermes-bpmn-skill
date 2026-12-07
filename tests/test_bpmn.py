@@ -129,6 +129,15 @@ class TestSemantics(unittest.TestCase):
                 self.assertEqual(sorted(got), sorted(want), f"{path.name}: {node['id']}")
 
 
+class TestTextFits(unittest.TestCase):
+    def test_no_label_overflow(self):
+        from bpmn_validate import validate_text
+        for path in EXAMPLES:
+            ctx, _ = pipeline(path)
+            bad = [str(i) for i in validate_text(ctx)]
+            self.assertEqual(bad, [], f"{path.name}: " + "; ".join(bad))
+
+
 class TestValidationClean(unittest.TestCase):
     def test_no_errors_on_examples(self):
         for path in EXAMPLES:

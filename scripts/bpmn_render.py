@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from xml.sax.saxutils import escape
 
+from bpmn_text import fit_font, text_width, wrap as text_wrap
+
 INK = "#1f2d3a"
 RULE = "#8fa6b6"
 POOL_FILL = "#f4f8fb"
@@ -30,26 +32,8 @@ NOTE_STROKE = "#b9b28c"
 CHAR_W = 0.545  # Arial average advance, good enough for wrapping decisions
 
 
-def _wrap(text, width, size):
-    if not text:
-        return [""]
-    max_chars = max(6, int((width - 12) / (CHAR_W * size)))
-    words = str(text).replace("\n", " ").split()
-    lines, cur = [], ""
-    for word in words:
-        candidate = f"{cur} {word}".strip()
-        if len(candidate) <= max_chars:
-            cur = candidate
-        else:
-            if cur:
-                lines.append(cur)
-            while len(word) > max_chars:
-                lines.append(word[:max_chars])
-                word = word[max_chars:]
-            cur = word
-    if cur:
-        lines.append(cur)
-    return lines or [""]
+def _wrap(text, width, size, bold=False):
+    return text_wrap(text, width, size, bold)
 
 
 class Svg:
@@ -109,8 +93,12 @@ class Svg:
                  f'font-size="{size}" font-weight="{weight}" text-anchor="{anchor}" '
                  f'fill="{fill}">{spans}</text>{close_tag}')
 
-    def block(self, cx, cy, text, width, size=12, weight=500, fill=INK, anchor="middle"):
-        lines = _wrap(text, width, size)
+    def block(self, cx, cy, text, width, size=12, weight=500, fill=INK,
+              anchor="middle", height=None):
+        if height is not None:
+            size, lines = fit_font(text, width, height, bold=weight >= 600)
+        else:
+            lines = _wrap(text, width, size, weight >= 600)
         total = (len(lines) - 1) * size * 1.22
         top = cy - total / 2
         self.text(cx, top + size * 0.36, lines, size, weight, anchor, fill)
@@ -207,7 +195,7 @@ def _arrowhead(s, a, b, colour, filled=True, length=9.5, width=4.4):
 
 def _flow_label(s, flow, obstacles=()):
     pts = flow["waypoints"]
-    w = max(30, 6.6 * len(flow["name"]) + 12)
+    w = max(30, text_width(flow["name"], 10.5, True) + 14)
     candidates = sorted(zip(pts, pts[1:]),
                         key=lambda ab: -(abs(ab[0][0] - ab[1][0]) + abs(ab[0][1] - ab[1][1])))
     mx = my = None
@@ -258,9 +246,9 @@ def _draw_node(s, node, style):
     marker = node.get("marker")
     if marker:
         _activity_marker(s, marker, x + 13, y + 14)
-    text_top = y + (10 if marker else 0)
-    avail_h = h - (18 if marker else 0)
-    s.block(x + w / 2, y + avail_h / 2 + (14 if marker else 0), node["name"], w - 14, 11.5, 500)
+    avail_h = h - (22 if marker else 12)
+    s.block(x + w / 2, y + (16 if marker else 0) + avail_h / 2, node["name"],
+            w - 16, 11.5, 500, height=avail_h)
     if node["loop"]:
         s.path(f"M {x + w - 16},{y + h - 12} a 6,6 0 1 1 8,-4", "#5b7c92", 1.1, marker=None)
     if node["type"] == "subProcess":
@@ -387,4 +375,5 @@ def _draw_annotation(s, a):
     arm = min(22, w * 0.25)
     s.path(f"M {x + arm:.1f},{y:.1f} L {x:.1f},{y:.1f} L {x:.1f},{y + h:.1f} "
            f"L {x + arm:.1f},{y + h:.1f}", NOTE_STROKE, 1.2)
-    s.block(x + arm + (w - arm) / 2, y + h / 2, a["text"], w - arm - 8, 10, 400, "#4a4a33")
+    s.block(x + arm + (w - arm) / 2, y + h / 2, a["text"], w - arm - 10, 10.5, 400,
+            "#3b3b26", height=h - 8)

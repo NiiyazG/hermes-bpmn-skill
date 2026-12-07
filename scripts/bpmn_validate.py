@@ -8,6 +8,7 @@ from lxml import etree
 
 from bpmn_core import (BPMN, BPMNDI, DC, DI, ISSUE_ERROR, ISSUE_WARN, Issue,
                        semantic_lint)
+from bpmn_text import fit_font, text_block_size
 
 XSD_MAIN = "BPMN20.xsd"
 NCNAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\-]*$")
@@ -221,11 +222,39 @@ def validate_geometry(ctx):
     return issues
 
 
+def validate_text(ctx):
+    """Подпись должна помещаться в свою рамку — иначе она обрезается на рендере."""
+    issues = []
+    for node in ctx["nodes"]:
+        if node["kind"] != "activity":
+            continue
+        avail_w = node["width"] - 16
+        avail_h = node["height"] - (22 if node.get("marker") else 12)
+        size, lines = fit_font(node["name"], avail_w, avail_h, bold=False)
+        block_w, block_h = text_block_size(lines, size)
+        if block_w > avail_w + 1 or block_h > avail_h + 1:
+            issues.append(Issue(ISSUE_ERROR, "text-overflow",
+                                "подпись не помещается в рамку задачи "
+                                f"({block_w:.0f}x{block_h:.0f} > {avail_w:.0f}x{avail_h:.0f})",
+                                node["id"]))
+    for a in ctx["annotations"]:
+        arm = min(22, a["width"] * 0.25)
+        avail_w = a["width"] - arm - 10
+        avail_h = a["height"] - 8
+        size, lines = fit_font(a["text"], avail_w, avail_h)
+        block_w, block_h = text_block_size(lines, size)
+        if block_w > avail_w + 1 or block_h > avail_h + 1:
+            issues.append(Issue(ISSUE_ERROR, "text-overflow",
+                                "текст аннотации не помещается в рамку", a["id"]))
+    return issues
+
+
 def validate_all(ctx, xml_bytes):
     issues = []
     xsd_ok, xsd_messages = validate_xsd(xml_bytes)
     issues.extend(validate_structure(ctx, xml_bytes))
     issues.extend(validate_geometry(ctx))
+    issues.extend(validate_text(ctx))
     issues.extend(semantic_lint(ctx))
     errors = [i for i in issues if i.severity == ISSUE_ERROR]
     warnings = [i for i in issues if i.severity == ISSUE_WARN]
@@ -255,6 +284,7 @@ def validate_all(ctx, xml_bytes):
     lines.append("  - DI completeness: every flow node, data object and annotation has a shape")
     lines.append("  - incoming/outgoing mirror the sequence flows exactly")
     lines.append("  - lane flowNodeRef matches lane membership")
+    lines.append("  - text: each task and annotation label fits its own box")
     lines.append("  - geometry: on-border endpoints, perpendicular entry, orthogonal segments,")
     lines.append("    no flow through an unrelated node, no overlapping collinear segments,")
     lines.append("    nodes inside lanes, no node overlap")

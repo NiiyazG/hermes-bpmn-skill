@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import heapq
 
+from bpmn_text import longest_word, text_width, wrap as text_wrap
+
 PAD = 14          # clearance between a route and a node rectangle
 TURN_COST = 34    # cost of a 90 degree bend
 LANE_CROSS_COST = 6
@@ -66,6 +68,19 @@ def _rank_nodes(ctx):
     return rank
 
 
+def _fit_task_width(node, style, size=11.5, max_lines=3, cap=330):
+    base = style["task_width"]
+    name = node["name"]
+    widest_word = longest_word(name, size)
+    width = max(base, widest_word + 22)
+    while width <= cap:
+        lines = text_wrap(name, width - 16, size)
+        if len(lines) <= max_lines:
+            return width
+        width += 10
+    return cap
+
+
 def layout(ctx):
     """Attach x/y/width/height to every node and geometry to pools and lanes."""
     style = ctx["style"]
@@ -87,7 +102,9 @@ def layout(ctx):
             n.setdefault("width", style["event_size"])
             n.setdefault("height", style["event_size"])
         else:
-            n.setdefault("width", style["task_width"])
+            # ширина задачи считается по реальной метрике текста: подпись не
+            # должна упираться в рамку и обрезаться
+            n["width"] = _fit_task_width(n, style)
             n.setdefault("height", style["task_height"])
 
     # column geometry
@@ -179,13 +196,17 @@ def _seg_hits(a, b, rect):
 
 
 def _port(node, side, offset=0.0):
-    if side == "L":
-        return (node["x"], node["y"] + node["height"] / 2 + offset)
-    if side == "R":
-        return (node["x"] + node["width"], node["y"] + node["height"] / 2 + offset)
-    if side == "T":
-        return (node["x"] + node["width"] / 2 + offset, node["y"])
-    return (node["x"] + node["width"] / 2 + offset, node["y"] + node["height"])
+    # clamp the offset to the side length, otherwise a small event gets a port
+    # outside its own shape and the arrow ends off-boundary
+    if side in ("L", "R"):
+        limit = max(0.0, node["height"] / 2 - 6)
+        offset = max(-limit, min(limit, offset))
+        x = node["x"] if side == "L" else node["x"] + node["width"]
+        return (x, node["y"] + node["height"] / 2 + offset)
+    limit = max(0.0, node["width"] / 2 - 6)
+    offset = max(-limit, min(limit, offset))
+    y = node["y"] if side == "T" else node["y"] + node["height"]
+    return (node["x"] + node["width"] / 2 + offset, y)
 
 
 def _preferred_sides(src, tgt, flow):
@@ -302,7 +323,7 @@ def _route(ctx, flow, src, tgt, used, port_use):
     candidates.sort(key=lambda c: c[0])
 
     best = None
-    for rank, (_, side_a, side_b, off_a, off_b) in enumerate(candidates[:24]):
+    for rank, (_, side_a, side_b, off_a, off_b) in enumerate(candidates[:40]):
         pts = _route_once(ctx, flow, src, tgt, side_a, side_b, off_a, off_b, used)
         if not pts:
             continue
@@ -509,11 +530,22 @@ def place_artifacts(ctx):
             d["y"] = pool["y"] + pool["height"] - 90
     for a in ctx["annotations"]:
         target = nodes.get(a["target"]) if a["target"] else None
-        a["width"] = max(150, min(260, 7.0 * len(a["text"]) + 20))
+        a["width"] = max(150, min(300, text_width(a["text"], 10.5) + 44))
         a["height"] = 46
+        pool = ctx["pool_by_id"][a["pool"]]
+        pad = 14
         if target:
-            a["x"] = target["x"] + target["width"] + 24
-            a["y"] = target["y"] + target["height"] / 2 - a["height"] / 2
+            right_x = target["x"] + target["width"] + 24
+            fits_right = right_x + a["width"] <= pool["x"] + pool["width"] - pad
+            below_y = target["y"] + target["height"] + 14
+            fits_below = below_y + a["height"] <= pool["y"] + pool["height"] - pad
+            if fits_right:
+                a["x"], a["y"] = right_x, target["y"] + target["height"] / 2 - a["height"] / 2
+            elif fits_below:
+                a["x"], a["y"] = target["x"], below_y
+            else:
+                a["x"] = max(pool["x"] + pad, target["x"] - a["width"] - 24)
+                a["y"] = target["y"] + target["height"] / 2 - a["height"] / 2
         else:
             pool = ctx["pool_by_id"][a["pool"]]
             a["x"] = pool["x"] + 60
